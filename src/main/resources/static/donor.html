@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donors - LifeLink 2.0</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <section class="card">
+      <h2>Donor Directory</h2>
+      <button type="button" id="refreshBtn" class="secondary">Refresh</button>
+      <div id="status" class="status"></div>
+      <table id="donorTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Email</th>
+            <th>Blood Type</th>
+            <th>Available</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="card" id="donorProfileCard">
+      <h2>My Donor Profile</h2>
+      <form id="donorForm" class="inline">
+        <label>
+          Blood Type
+          <select id="bloodType">
+            <option>O_POSITIVE</option>
+            <option>O_NEGATIVE</option>
+            <option>A_POSITIVE</option>
+            <option>A_NEGATIVE</option>
+            <option>B_POSITIVE</option>
+            <option>B_NEGATIVE</option>
+            <option>AB_POSITIVE</option>
+            <option>AB_NEGATIVE</option>
+          </select>
+        </label>
+        <label>
+          Latitude
+          <input type="number" id="latitude" step="any" required />
+        </label>
+        <label>
+          Longitude
+          <input type="number" id="longitude" step="any" required />
+        </label>
+        <label style="display:flex;flex-direction:row;align-items:center;gap:0.5rem;">
+          <input type="checkbox" id="available" checked style="width:auto;" />
+          Available
+        </label>
+        <div class="btn-row" style="justify-content:flex-start;">
+          <button type="submit">Save Profile</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

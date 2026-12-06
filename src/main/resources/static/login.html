@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - LifeLink 2.0</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <section class="card">
+      <h2>Login</h2>
+      <form id="loginForm" class="inline">
+        <label>
+          Email
+          <input type="email" id="email" required autocomplete="username" />
+        </label>
+        <label>
+          Password
+          <input type="password" id="password" required autocomplete="current-password" />
+        </label>
+        <div class="btn-row" style="justify-content:flex-start;">
+          <button type="submit">Login</button>
+          <button type="button" id="registerBtn" class="secondary">Register</button>
+        </div>
+        <div id="status" class="status"></div>
+      </form>
+      <p style="color:var(--muted);font-size:0.85rem;">
+        New accounts are created with the DONOR role. Administrative and hospital
+        accounts are provisioned separately.
+      </p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

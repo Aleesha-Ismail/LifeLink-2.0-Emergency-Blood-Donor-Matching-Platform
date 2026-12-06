@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lifelink
+      POSTGRES_USER: lifelink
+      POSTGRES_PASSWORD: lifelink
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifelink -d lifelink"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/lifelink
+      DB_USERNAME: lifelink
+      DB_PASSWORD: lifelink
+      JWT_SECRET: ${JWT_SECRET:-TGlmZUxpbmstMi4wLUVtZXJnZW5jeS1CbG9vZC1Eb25vci1NYXRjaGluZy1QbGF0Zm9ybS1KV1QtU2lnbmluZy1LZXktMjU2Yml0LXNlY3JldC1tYXRlcmlhbA==}
+      JWT_EXPIRATION_MS: 86400000
+      SPRING_PROFILES_ACTIVE: docker
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

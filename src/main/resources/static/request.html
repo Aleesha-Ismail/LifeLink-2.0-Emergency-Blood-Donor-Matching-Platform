@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Requests - LifeLink 2.0</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <section class="card">
+      <h2>Blood Requests</h2>
+      <button type="button" id="refreshBtn" class="secondary">Refresh</button>
+      <div id="status" class="status"></div>
+      <table id="requestTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Blood Type</th>
+            <th>Quantity</th>
+            <th>Urgency</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="card" id="requestFormCard">
+      <h2>Create Request</h2>
+      <form id="requestForm" class="inline">
+        <div class="grid-2">
+          <label>
+            Blood Type
+            <select id="bloodType">
+              <option>O_POSITIVE</option>
+              <option>O_NEGATIVE</option>
+              <option>A_POSITIVE</option>
+              <option>A_NEGATIVE</option>
+              <option>B_POSITIVE</option>
+              <option>B_NEGATIVE</option>
+              <option>AB_POSITIVE</option>
+              <option>AB_NEGATIVE</option>
+            </select>
+          </label>
+          <label>
+            Quantity
+            <input type="number" id="quantity" min="1" required />
+          </label>
+          <label>
+            Urgency
+            <select id="urgency">
+              <option>LOW</option>
+              <option>MEDIUM</option>
+              <option>HIGH</option>
+              <option>CRITICAL</option>
+            </select>
+          </label>
+          <label>
+            Latitude
+            <input type="number" id="latitude" step="any" required />
+          </label>
+          <label>
+            Longitude
+            <input type="number" id="longitude" step="any" required />
+          </label>
+        </div>
+        <div class="btn-row" style="justify-content:flex-start;">
+          <button type="submit">Create Request</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

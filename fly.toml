@@ -1,0 +1,32 @@
+# Fly.io configuration for LifeLink 2.0.
+# Deploy with: fly launch (uses existing Dockerfile) or `fly deploy`.
+# Provision Postgres separately: `fly postgres create` then attach, which sets
+# DATABASE_URL. Map it to the DB_* variables the app expects via [env] below or
+# secrets (fly secrets set DB_URL=... DB_USERNAME=... DB_PASSWORD=... JWT_SECRET=...).
+
+app = "lifelink"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SPRING_PROFILES_ACTIVE = "prod"
+  PORT = "8080"
+  JWT_EXPIRATION_MS = "86400000"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 100
+    soft_limit = 50
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

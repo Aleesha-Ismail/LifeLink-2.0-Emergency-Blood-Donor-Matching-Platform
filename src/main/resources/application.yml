@@ -1,0 +1,29 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/lifelink}
+    username: ${DB_USERNAME:lifelink}
+    password: ${DB_PASSWORD:lifelink}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+jwt:
+  secret: ${JWT_SECRET:TGlmZUxpbmstMi4wLUVtZXJnZW5jeS1CbG9vZC1Eb25vci1NYXRjaGluZy1QbGF0Zm9ybS1KV1QtU2lnbmluZy1LZXktMjU2Yml0LXNlY3JldC1tYXRlcmlhbA==}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
