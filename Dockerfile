@@ -1,13 +1,15 @@
-# Multi-stage build for LifeLink 2.0
-FROM maven:3.9-eclipse-temurin-17 AS builder
+# Multi-stage build for LifeLink 2.0 (Java 21)
+FROM maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /build
 COPY pom.xml .
 RUN mvn -q -DskipTests dependency:go-offline
 COPY src ./src
 RUN mvn -q -DskipTests package
 
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=builder /build/target/lifelink-1.0.0-SNAPSHOT.jar app.jar
+RUN useradd --system --uid 1001 lifelink
+COPY --from=builder /build/target/lifelink-2.0.0-SNAPSHOT.jar app.jar
+USER lifelink
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

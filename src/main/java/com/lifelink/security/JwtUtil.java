@@ -1,47 +1,62 @@
 package com.lifelink.security;
 
+import com.lifelink.config.AppProperties;
+import com.lifelink.model.User;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
 import java.util.Date;
-import java.util.function.Function;
+import java.util.UUID;
 
+/**
+ * Creates and parses short-lived JWT access tokens. Refresh tokens are opaque
+ * random values persisted (hashed) by {@code RefreshTokenService}.
+ */
 @Component
 public class JwtUtil {
 
-    private final SecretKey key;
-    private final long expiration;
+    static final String CLAIM_TYPE = "type";
+    static final String TYPE_ACCESS = "access";
+    private static final String CLAIM_ROLE = "role";
+    private static final String CLAIM_USER_ID = "uid";
 
-    public JwtUtil(@Value("${jwt.secret}") String secret,
-                   @Value("${jwt.expiration-ms}") long expiration) {
-        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
-        this.expiration = expiration;
+    private final SecretKey key;
+    private final long accessExpirationMs;
+
+    public JwtUtil(AppProperties properties) {
+        byte[] keyBytes = Decoders.BASE64.decode(properties.jwt().secret());
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException(
+                    "lifelink.jwt.secret must decode to at least 256 bits (32 bytes) for HS256");
+        }
+        this.key = Keys.hmacShaKeyFor(keyBytes);
+        this.accessExpirationMs = properties.jwt().accessExpirationMs();
     }
 
-    public String generateToken(UserDetails userDetails) {
+    public String generateAccessToken(User user) {
+        Instant now = Instant.now();
         return Jwts.builder()
-                .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .subject(user.getEmail())
+                .claim(CLAIM_ROLE, user.getRole().name())
+                .claim(CLAIM_USER_ID, user.getId())
+                .claim(CLAIM_TYPE, TYPE_ACCESS)
+                .id(UUID.randomUUID().toString())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusMillis(accessExpirationMs)))
                 .signWith(key)
                 .compact();
     }
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
-    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
-        return resolver.apply(extractAllClaims(token));
-    }
-
-    private Claims extractAllClaims(String token) {
+    /**
+     * @throws JwtException when the token is malformed, expired or has a bad signature
+     */
+    public Claims parse(String token) {
         return Jwts.parser()
                 .verifyWith(key)
                 .build()
@@ -49,16 +64,15 @@ public class JwtUtil {
                 .getPayload();
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    public String extractUsername(String token) {
+        return parse(token).getSubject();
     }
 
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
+    public boolean isAccessToken(Claims claims) {
+        return TYPE_ACCESS.equals(claims.get(CLAIM_TYPE, String.class));
     }
 
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
+    public long getAccessExpirationMs() {
+        return accessExpirationMs;
     }
 }

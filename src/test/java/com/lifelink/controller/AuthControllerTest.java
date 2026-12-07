@@ -7,30 +7,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lifelink.config.SecurityConfig;
 import com.lifelink.dto.AuthRequest;
 import com.lifelink.dto.AuthResponse;
+import com.lifelink.dto.RegisterRequest;
 import com.lifelink.model.Role;
 import com.lifelink.security.JwtAuthFilter;
+import com.lifelink.security.RateLimitFilter;
 import com.lifelink.service.AuthService;
+import com.lifelink.service.PasswordResetService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Controller slice test for {@link AuthController}.
- *
- * <p>Security filters are disabled so the test focuses purely on the
- * controller's request/response mapping. The security configuration and its
- * collaborators are mocked so the web context still starts.</p>
+ * Controller slice test for {@link AuthController}: request/response mapping
+ * and validation error formatting (RFC 7807).
  */
-@WebMvcTest(AuthController.class)
-@Import(SecurityConfig.class)
+@WebMvcTest(
+        controllers = AuthController.class,
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE,
+                classes = {JwtAuthFilter.class, RateLimitFilter.class}))
 @AutoConfigureMockMvc(addFilters = false)
 class AuthControllerTest {
 
@@ -40,54 +43,54 @@ class AuthControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private AuthService authService;
 
-    @MockBean
-    private JwtAuthFilter jwtAuthFilter;
+    @MockitoBean
+    private PasswordResetService passwordResetService;
+
+    private final AuthResponse response = new AuthResponse(
+            "jwt-token", "refresh-token", "Bearer", 900,
+            "donor@lifelink.test", "Donor One", Role.DONOR);
 
     @Test
-    void loginReturnsTokenAndRole() throws Exception {
-        AuthResponse response = AuthResponse.builder()
-                .token("jwt-token")
-                .email("donor@lifelink.test")
-                .role(Role.DONOR)
-                .build();
+    void loginReturnsTokensAndRole() throws Exception {
         when(authService.login(any(AuthRequest.class))).thenReturn(response);
-
-        AuthRequest request = AuthRequest.builder()
-                .email("donor@lifelink.test")
-                .password("secret")
-                .build();
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .content(objectMapper.writeValueAsString(
+                                new AuthRequest("donor@lifelink.test", "Password123!"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("jwt-token"))
+                .andExpect(jsonPath("$.accessToken").value("jwt-token"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-token"))
                 .andExpect(jsonPath("$.email").value("donor@lifelink.test"))
                 .andExpect(jsonPath("$.role").value("DONOR"));
     }
 
     @Test
-    void registerReturnsTokenForNewDonor() throws Exception {
-        AuthResponse response = AuthResponse.builder()
-                .token("new-token")
-                .email("new@lifelink.test")
-                .role(Role.DONOR)
-                .build();
-        when(authService.register(any(AuthRequest.class))).thenReturn(response);
-
-        AuthRequest request = AuthRequest.builder()
-                .email("new@lifelink.test")
-                .password("secret")
-                .build();
+    void registerReturnsCreated() throws Exception {
+        when(authService.register(any(RegisterRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("new-token"))
+                        .content(objectMapper.writeValueAsString(
+                                new RegisterRequest("donor@lifelink.test", "Password123!", "Donor One"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.accessToken").value("jwt-token"))
                 .andExpect(jsonPath("$.role").value("DONOR"));
+    }
+
+    @Test
+    void invalidEmailReturnsProblemDetailWithFieldErrors() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new AuthRequest("not-an-email", ""))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.detail").value("Validation failed"))
+                .andExpect(jsonPath("$.errors.email").exists())
+                .andExpect(jsonPath("$.errors.password").exists());
     }
 }

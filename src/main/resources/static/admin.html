@@ -4,45 +4,68 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin - LifeLink 2.0</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="nav"></div>
+  <div id="toasts"></div>
   <main>
     <section class="card">
-      <h2>Administration</h2>
-      <button type="button" id="refreshBtn" class="secondary">Refresh</button>
+      <div class="card-header">
+        <h2 data-i18n="section.analytics">Platform analytics</h2>
+        <button type="button" id="refreshBtn" class="secondary" data-i18n="action.refresh">Refresh</button>
+      </div>
       <div id="status" class="status"></div>
+      <div class="grid-4">
+        <div class="stat"><span class="value" id="statUsers">-</span><span class="label" data-i18n="stat.users">Users</span></div>
+        <div class="stat"><span class="value" id="statDonors">-</span><span class="label" data-i18n="stat.donors">Donors</span></div>
+        <div class="stat"><span class="value" id="statAvailable">-</span><span class="label" data-i18n="stat.available">Available</span></div>
+        <div class="stat"><span class="value" id="statHospitals">-</span><span class="label" data-i18n="stat.hospitals">Hospitals</span></div>
+        <div class="stat"><span class="value" id="statOpen">-</span><span class="label" data-i18n="stat.openRequests">Open requests</span></div>
+        <div class="stat"><span class="value" id="statFulfilled">-</span><span class="label" data-i18n="stat.fulfilled">Fulfilled</span></div>
+        <div class="stat"><span class="value" id="statProposed">-</span><span class="label" data-i18n="stat.proposed">Proposed matches</span></div>
+        <div class="stat"><span class="value" id="statCompleted">-</span><span class="label" data-i18n="stat.completed">Completed</span></div>
+      </div>
+      <h3 style="margin-top:1rem;" data-i18n="section.inventory">Inventory units by blood type</h3>
+      <div class="grid-4" id="inventoryGrid"></div>
     </section>
 
     <section class="card">
-      <h2>Users</h2>
-      <table id="userTable">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Email</th>
-            <th>Role</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <h2 data-i18n="section.users">Users</h2>
+      <div class="table-wrap">
+        <table id="userTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th data-i18n="label.email">Email</th>
+              <th data-i18n="label.fullName">Full name</th>
+              <th data-i18n="label.role">Role</th>
+              <th data-i18n="label.enabled">Enabled</th>
+              <th data-i18n="label.created">Created</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="card">
-      <h2>Audit Logs</h2>
-      <table id="auditTable">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Actor</th>
-            <th>Action</th>
-            <th>Entity</th>
-            <th>Timestamp</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <h2 data-i18n="section.auditLogs">Audit logs</h2>
+      <div class="table-wrap">
+        <table id="auditTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th data-i18n="label.actor">Actor</th>
+              <th data-i18n="label.action">Action</th>
+              <th data-i18n="label.entity">Entity</th>
+              <th data-i18n="label.timestamp">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
   </main>
   <script src="app.js"></script>

@@ -1,85 +1,122 @@
 package com.lifelink.service;
 
+import com.lifelink.audit.Auditable;
+import com.lifelink.config.AppProperties;
+import com.lifelink.dto.DonorMatchResponse;
+import com.lifelink.dto.MatchResponse;
+import com.lifelink.exception.BadRequestException;
+import com.lifelink.exception.ConflictException;
+import com.lifelink.exception.NotFoundException;
 import com.lifelink.model.BloodRequest;
 import com.lifelink.model.BloodType;
 import com.lifelink.model.Donor;
+import com.lifelink.model.Match;
 import com.lifelink.repository.BloodRequestRepository;
 import com.lifelink.repository.DonorRepository;
-import lombok.RequiredArgsConstructor;
+import com.lifelink.repository.MatchRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class MatchingService {
 
-    private static final double EARTH_RADIUS_KM = 6371.0;
-
-    private static final Map<BloodType, Set<BloodType>> COMPATIBILITY = Map.of(
-            BloodType.O_POSITIVE, Set.of(
-                    BloodType.O_POSITIVE, BloodType.A_POSITIVE,
-                    BloodType.B_POSITIVE, BloodType.AB_POSITIVE),
-            BloodType.O_NEGATIVE, Set.of(BloodType.values()),
-            BloodType.A_POSITIVE, Set.of(BloodType.A_POSITIVE, BloodType.AB_POSITIVE),
-            BloodType.A_NEGATIVE, Set.of(
-                    BloodType.A_NEGATIVE, BloodType.A_POSITIVE,
-                    BloodType.AB_NEGATIVE, BloodType.AB_POSITIVE),
-            BloodType.B_POSITIVE, Set.of(BloodType.B_POSITIVE, BloodType.AB_POSITIVE),
-            BloodType.B_NEGATIVE, Set.of(
-                    BloodType.B_NEGATIVE, BloodType.B_POSITIVE,
-                    BloodType.AB_NEGATIVE, BloodType.AB_POSITIVE),
-            BloodType.AB_POSITIVE, Set.of(BloodType.AB_POSITIVE),
-            BloodType.AB_NEGATIVE, Set.of(BloodType.AB_NEGATIVE, BloodType.AB_POSITIVE)
-    );
+    static final double EARTH_RADIUS_KM = 6371.0;
+    private static final double KM_PER_DEGREE_LAT = 111.32;
+    private static final List<Match.Status> ACTIVE_MATCH_STATUSES =
+            List.of(Match.Status.PROPOSED, Match.Status.ACCEPTED);
 
     private final DonorRepository donorRepository;
     private final BloodRequestRepository bloodRequestRepository;
-    private final AuditService auditService;
+    private final MatchRepository matchRepository;
+    private final DonorService donorService;
+    private final NotificationService notificationService;
+    private final AppProperties properties;
 
-    @Transactional(readOnly = true)
-    public List<DonorMatch> findMatches(Long requestId, double maxRadiusKm) {
-        BloodRequest request = bloodRequestRepository.findById(requestId)
-                .orElseThrow(() -> new IllegalArgumentException("Blood request not found: " + requestId));
-
-        Set<BloodType> compatible = COMPATIBILITY.getOrDefault(request.getBloodType(), Set.of());
-        List<Donor> donors = donorRepository.findByBloodTypeInAndAvailableTrue(compatible);
-
-        return donors.stream()
-                .map(donor -> new DonorMatch(
-                        donor,
-                        haversineKm(request.getLatitude(), request.getLongitude(),
-                                donor.getLatitude(), donor.getLongitude())))
-                .filter(match -> match.distanceKm() <= maxRadiusKm)
-                .sorted(java.util.Comparator.comparingDouble(DonorMatch::distanceKm))
-                .collect(Collectors.toList());
-    }
-
-    public record DonorMatch(Donor donor, double distanceKm) {
+    public MatchingService(DonorRepository donorRepository,
+                           BloodRequestRepository bloodRequestRepository,
+                           MatchRepository matchRepository,
+                           DonorService donorService,
+                           NotificationService notificationService,
+                           AppProperties properties) {
+        this.donorRepository = donorRepository;
+        this.bloodRequestRepository = bloodRequestRepository;
+        this.matchRepository = matchRepository;
+        this.donorService = donorService;
+        this.notificationService = notificationService;
+        this.properties = properties;
     }
 
     /**
-     * Propose (record) a match between an existing blood request and donor.
-     * Validates that the request exists and writes an audit entry.
-     *
-     * @return the proposed request/donor ids
+     * Rank compatible available donors for a request by distance. A bounding
+     * box narrows candidates in the database; Haversine filters exactly.
      */
+    @Transactional(readOnly = true)
+    public List<DonorMatchResponse> findMatches(Long requestId, Double radiusKm) {
+        BloodRequest request = bloodRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NotFoundException("Blood request not found: " + requestId));
+        double radius = clampRadius(radiusKm);
+
+        Set<BloodType> compatible = BloodCompatibility.compatibleDonorTypes(request.getBloodType());
+        double lat = request.getLatitude();
+        double lon = request.getLongitude();
+        double latDelta = radius / KM_PER_DEGREE_LAT;
+        double cosLat = Math.max(Math.cos(Math.toRadians(lat)), 0.01);
+        double lonDelta = radius / (KM_PER_DEGREE_LAT * cosLat);
+
+        return donorRepository.findCandidatesInBoundingBox(
+                        compatible,
+                        lat - latDelta, lat + latDelta,
+                        lon - lonDelta, lon + lonDelta)
+                .stream()
+                .map(donor -> toMatch(donor, haversineKm(lat, lon,
+                        donor.getLatitude(), donor.getLongitude())))
+                .filter(match -> match.distanceKm() <= radius)
+                .sorted(Comparator.comparingDouble(DonorMatchResponse::distanceKm))
+                .toList();
+    }
+
+    @Auditable(action = "PROPOSE", entityType = "Match")
     @Transactional
-    public ProposedMatch proposeMatch(Long requestId, Long donorId) {
-        bloodRequestRepository.findById(requestId)
-                .orElseThrow(() -> new IllegalArgumentException("Blood request not found: " + requestId));
-        auditService.record(auditService.currentActor(), "PROPOSE_MATCH", "Match", requestId);
-        return new ProposedMatch(requestId, donorId);
+    public MatchResponse proposeMatch(Long requestId, Long donorId) {
+        BloodRequest request = bloodRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NotFoundException("Blood request not found: " + requestId));
+        if (request.getStatus() != BloodRequest.Status.OPEN) {
+            throw new ConflictException("Request is no longer open");
+        }
+        Donor donor = donorRepository.findById(donorId)
+                .orElseThrow(() -> new NotFoundException("Donor not found: " + donorId));
+
+        if (donor.getUser().getId().equals(request.getRequester().getId())) {
+            throw new BadRequestException("Cannot match a request with its own requester");
+        }
+        if (!BloodCompatibility.canDonate(donor.getBloodType(), request.getBloodType())) {
+            throw new BadRequestException("Donor blood type is not compatible with this request");
+        }
+        if (!donorService.isEligible(donor)) {
+            throw new BadRequestException("Donor is within the donation cooldown period");
+        }
+        if (matchRepository.existsByRequestAndDonorAndStatusIn(
+                request, donor, ACTIVE_MATCH_STATUSES)) {
+            throw new ConflictException("An active match already exists for this donor and request");
+        }
+
+        double distance = haversineKm(request.getLatitude(), request.getLongitude(),
+                donor.getLatitude(), donor.getLongitude());
+        Match match = matchRepository.save(Match.builder()
+                .request(request)
+                .donor(donor)
+                .distanceKm(distance)
+                .status(Match.Status.PROPOSED)
+                .build());
+        notificationService.notifyMatchProposed(match);
+        return toResponse(match);
     }
 
-    public record ProposedMatch(Long requestId, Long donorId) {
-    }
-
-    private double haversineKm(double lat1, double lon1, double lat2, double lon2) {
+    public static double haversineKm(double lat1, double lon1, double lat2, double lon2) {
         double dLat = Math.toRadians(lat2 - lat1);
         double dLon = Math.toRadians(lon2 - lon1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
@@ -87,5 +124,34 @@ public class MatchingService {
                 * Math.sin(dLon / 2) * Math.sin(dLon / 2);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return EARTH_RADIUS_KM * c;
+    }
+
+    private double clampRadius(Double radiusKm) {
+        double radius = radiusKm == null ? properties.matching().defaultRadiusKm() : radiusKm;
+        return Math.min(Math.max(radius, 1), properties.matching().maxRadiusKm());
+    }
+
+    private DonorMatchResponse toMatch(Donor donor, double distanceKm) {
+        return new DonorMatchResponse(
+                donor.getId(),
+                donor.getUser().getEmail(),
+                donor.getUser().getFullName(),
+                donor.getBloodType(),
+                distanceKm,
+                Boolean.TRUE.equals(donor.getAvailable()),
+                donorService.isEligible(donor),
+                donor.getLastDonated());
+    }
+
+    private MatchResponse toResponse(Match match) {
+        return new MatchResponse(
+                match.getId(),
+                match.getRequest().getId(),
+                match.getDonor().getId(),
+                match.getDonor().getUser().getEmail(),
+                match.getStatus(),
+                match.getDistanceKm(),
+                match.getCreatedAt(),
+                match.getUpdatedAt());
     }
 }

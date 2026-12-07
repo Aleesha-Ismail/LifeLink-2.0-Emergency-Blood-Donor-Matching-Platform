@@ -17,7 +17,14 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
 
     List<Match> findByDonor(Donor donor);
 
+    List<Match> findByDonor_User_Id(Long userId);
+
     Optional<Match> findByRequestAndDonor(BloodRequest request, Donor donor);
 
     List<Match> findByStatus(Status status);
+
+    long countByStatus(Status status);
+
+    boolean existsByRequestAndDonorAndStatusIn(
+            BloodRequest request, Donor donor, List<Status> statuses);
 }

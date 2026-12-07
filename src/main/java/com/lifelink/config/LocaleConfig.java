@@ -11,10 +11,11 @@ import java.util.Locale;
 /**
  * Internationalisation configuration.
  *
- * <p>The user's locale is resolved from the {@code Accept-Language} request header.
- * English ({@code en}) is the default and the only other supported locale is
- * Urdu ({@code ur}). Message bundles live in {@code src/main/resources} as
- * {@code messages.properties} and {@code messages_ur.properties}.</p>
+ * <p>The user's locale is resolved from the {@code Accept-Language} request
+ * header. English ({@code en}) is the default; Urdu ({@code ur}) is also
+ * supported. Message bundles live in {@code src/main/resources} as
+ * {@code messages.properties} and {@code messages_ur.properties} and are also
+ * exposed to the frontend through {@code GET /api/i18n/messages}.</p>
  */
 @Configuration
 public class LocaleConfig {
@@ -23,7 +24,7 @@ public class LocaleConfig {
     public LocaleResolver localeResolver() {
         AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver();
         resolver.setDefaultLocale(Locale.ENGLISH);
-        resolver.setSupportedLocales(List.of(Locale.ENGLISH, new Locale("ur")));
+        resolver.setSupportedLocales(List.of(Locale.ENGLISH, Locale.forLanguageTag("ur")));
         return resolver;
     }
 }

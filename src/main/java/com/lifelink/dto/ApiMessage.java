@@ -1,17 +1,4 @@
 package com.lifelink.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class ApiMessage {
-
-    private String message;
+public record ApiMessage(String message) {
 }

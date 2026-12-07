@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -30,7 +31,7 @@ import java.time.Instant;
 public class Match {
 
     public enum Status {
-        PENDING, ACCEPTED, REJECTED, COMPLETED
+        PROPOSED, ACCEPTED, DECLINED, COMPLETED, CANCELLED
     }
 
     @Id
@@ -47,13 +48,30 @@ public class Match {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private Status status = Status.PENDING;
+    @Builder.Default
+    private Status status = Status.PROPOSED;
+
+    @Column(name = "distance_km")
+    private Double distanceKm;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
     @PrePersist
     void onCreate() {
-        this.createdAt = Instant.now();
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+        if (this.status == null) {
+            this.status = Status.PROPOSED;
+        }
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = Instant.now();
     }
 }

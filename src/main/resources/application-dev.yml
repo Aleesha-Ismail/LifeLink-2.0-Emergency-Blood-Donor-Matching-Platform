@@ -1,0 +1,15 @@
+# Local development profile. Activate with SPRING_PROFILES_ACTIVE=dev.
+# Seeds demo data and exposes password-reset tokens in API responses for testing.
+
+spring:
+  flyway:
+    locations: classpath:db/migration
+
+lifelink:
+  notifications:
+    expose-dev-tokens: true
+    mail-enabled: false
+
+logging:
+  level:
+    com.lifelink: DEBUG

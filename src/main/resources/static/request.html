@@ -4,71 +4,91 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Requests - LifeLink 2.0</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="nav"></div>
+  <div id="toasts"></div>
   <main>
     <section class="card">
-      <h2>Blood Requests</h2>
-      <button type="button" id="refreshBtn" class="secondary">Refresh</button>
+      <div class="card-header">
+        <h2 data-i18n="section.requests">Blood requests</h2>
+        <div class="btn-row">
+          <select id="statusFilter" aria-label="Status filter" style="width:auto;">
+            <option value="" data-i18n="label.allStatuses">All statuses</option>
+            <option value="OPEN">OPEN</option>
+            <option value="FULFILLED">FULFILLED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+          <select id="urgencyFilter" aria-label="Urgency filter" style="width:auto;">
+            <option value="" data-i18n="label.allUrgencies">All urgencies</option>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+          </select>
+          <button type="button" id="refreshBtn" class="secondary" data-i18n="action.refresh">Refresh</button>
+        </div>
+      </div>
       <div id="status" class="status"></div>
-      <table id="requestTable">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Blood Type</th>
-            <th>Quantity</th>
-            <th>Urgency</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <div class="table-wrap">
+        <table id="requestTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th data-i18n="label.bloodType">Blood type</th>
+              <th data-i18n="label.quantity">Quantity</th>
+              <th data-i18n="label.urgency">Urgency</th>
+              <th data-i18n="label.status">Status</th>
+              <th data-i18n="label.requester">Requester</th>
+              <th data-i18n="label.created">Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager"></div>
     </section>
 
     <section class="card" id="requestFormCard">
-      <h2>Create Request</h2>
+      <h2 data-i18n="section.createRequest">Create blood request</h2>
       <form id="requestForm" class="inline">
         <div class="grid-2">
           <label>
-            Blood Type
+            <span data-i18n="label.bloodType">Blood type</span>
             <select id="bloodType">
-              <option>O_POSITIVE</option>
-              <option>O_NEGATIVE</option>
-              <option>A_POSITIVE</option>
-              <option>A_NEGATIVE</option>
-              <option>B_POSITIVE</option>
-              <option>B_NEGATIVE</option>
-              <option>AB_POSITIVE</option>
-              <option>AB_NEGATIVE</option>
+              <option value="O_POSITIVE">O+</option><option value="O_NEGATIVE">O-</option>
+              <option value="A_POSITIVE">A+</option><option value="A_NEGATIVE">A-</option>
+              <option value="B_POSITIVE">B+</option><option value="B_NEGATIVE">B-</option>
+              <option value="AB_POSITIVE">AB+</option><option value="AB_NEGATIVE">AB-</option>
             </select>
           </label>
           <label>
-            Quantity
-            <input type="number" id="quantity" min="1" required />
+            <span data-i18n="label.quantity">Quantity</span>
+            <input type="number" id="quantity" min="1" max="50" required />
           </label>
           <label>
-            Urgency
+            <span data-i18n="label.urgency">Urgency</span>
             <select id="urgency">
-              <option>LOW</option>
-              <option>MEDIUM</option>
-              <option>HIGH</option>
-              <option>CRITICAL</option>
+              <option value="LOW">LOW</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="HIGH">HIGH</option>
+              <option value="CRITICAL">CRITICAL</option>
             </select>
           </label>
           <label>
-            Latitude
-            <input type="number" id="latitude" step="any" required />
+            <span data-i18n="label.latitude">Latitude</span>
+            <input type="number" id="latitude" step="any" min="-90" max="90" required />
           </label>
           <label>
-            Longitude
-            <input type="number" id="longitude" step="any" required />
+            <span data-i18n="label.longitude">Longitude</span>
+            <input type="number" id="longitude" step="any" min="-180" max="180" required />
           </label>
         </div>
-        <div class="btn-row" style="justify-content:flex-start;">
-          <button type="submit">Create Request</button>
+        <div class="btn-row">
+          <button type="submit" data-i18n="action.create">Create</button>
         </div>
       </form>
     </section>

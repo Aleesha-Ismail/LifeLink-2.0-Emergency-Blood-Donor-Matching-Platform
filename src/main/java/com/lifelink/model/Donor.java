@@ -47,6 +47,7 @@ public class Donor {
     private Double longitude;
 
     @Column(nullable = false)
+    @Builder.Default
     private Boolean available = true;
 
     @Column(name = "last_donated")

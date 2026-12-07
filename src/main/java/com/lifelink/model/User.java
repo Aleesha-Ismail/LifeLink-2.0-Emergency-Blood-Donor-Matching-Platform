@@ -36,9 +36,16 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "full_name", length = 120)
+    private String fullName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean enabled = true;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -46,5 +53,8 @@ public class User {
     @PrePersist
     void onCreate() {
         this.createdAt = Instant.now();
+        if (this.enabled == null) {
+            this.enabled = true;
+        }
     }
 }

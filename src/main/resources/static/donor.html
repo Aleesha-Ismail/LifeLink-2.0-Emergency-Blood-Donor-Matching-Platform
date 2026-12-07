@@ -4,61 +4,99 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Donors - LifeLink 2.0</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="nav"></div>
+  <div id="toasts"></div>
   <main>
-    <section class="card">
-      <h2>Donor Directory</h2>
-      <button type="button" id="refreshBtn" class="secondary">Refresh</button>
-      <div id="status" class="status"></div>
-      <table id="donorTable">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Email</th>
-            <th>Blood Type</th>
-            <th>Available</th>
-            <th>Location</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </section>
-
     <section class="card" id="donorProfileCard">
-      <h2>My Donor Profile</h2>
+      <div class="card-header">
+        <h2 data-i18n="section.myProfile">My donor profile</h2>
+        <div id="availabilityRow" class="hidden">
+          <button type="button" id="availabilityToggle" class="secondary small" data-i18n="action.toggleAvailability">Toggle availability</button>
+        </div>
+      </div>
       <form id="donorForm" class="inline">
-        <label>
-          Blood Type
-          <select id="bloodType">
-            <option>O_POSITIVE</option>
-            <option>O_NEGATIVE</option>
-            <option>A_POSITIVE</option>
-            <option>A_NEGATIVE</option>
-            <option>B_POSITIVE</option>
-            <option>B_NEGATIVE</option>
-            <option>AB_POSITIVE</option>
-            <option>AB_NEGATIVE</option>
-          </select>
-        </label>
-        <label>
-          Latitude
-          <input type="number" id="latitude" step="any" required />
-        </label>
-        <label>
-          Longitude
-          <input type="number" id="longitude" step="any" required />
-        </label>
-        <label style="display:flex;flex-direction:row;align-items:center;gap:0.5rem;">
-          <input type="checkbox" id="available" checked style="width:auto;" />
-          Available
-        </label>
-        <div class="btn-row" style="justify-content:flex-start;">
-          <button type="submit">Save Profile</button>
+        <div class="grid-2">
+          <label>
+            <span data-i18n="label.bloodType">Blood type</span>
+            <select id="bloodType">
+              <option value="O_POSITIVE">O+</option><option value="O_NEGATIVE">O-</option>
+              <option value="A_POSITIVE">A+</option><option value="A_NEGATIVE">A-</option>
+              <option value="B_POSITIVE">B+</option><option value="B_NEGATIVE">B-</option>
+              <option value="AB_POSITIVE">AB+</option><option value="AB_NEGATIVE">AB-</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="label.latitude">Latitude</span>
+            <input type="number" id="latitude" step="any" min="-90" max="90" required />
+          </label>
+          <label>
+            <span data-i18n="label.longitude">Longitude</span>
+            <input type="number" id="longitude" step="any" min="-180" max="180" required />
+          </label>
+          <label class="checkbox-row" style="align-self:end;">
+            <input type="checkbox" id="available" checked />
+            <span data-i18n="label.available">Available</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="submit" data-i18n="action.save">Save</button>
         </div>
       </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="section.donorDirectory">Donor directory</h2>
+        <div class="btn-row">
+          <select id="bloodTypeFilter" aria-label="Blood type filter" style="width:auto;">
+            <option value="" data-i18n="label.allBloodTypes">All blood types</option>
+            <option value="O_POSITIVE">O+</option><option value="O_NEGATIVE">O-</option>
+            <option value="A_POSITIVE">A+</option><option value="A_NEGATIVE">A-</option>
+            <option value="B_POSITIVE">B+</option><option value="B_NEGATIVE">B-</option>
+            <option value="AB_POSITIVE">AB+</option><option value="AB_NEGATIVE">AB-</option>
+          </select>
+          <button type="button" id="refreshBtn" class="secondary" data-i18n="action.refresh">Refresh</button>
+        </div>
+      </div>
+      <div id="status" class="status"></div>
+      <div class="table-wrap">
+        <table id="donorTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th data-i18n="label.email">Email</th>
+              <th data-i18n="label.bloodType">Blood type</th>
+              <th data-i18n="label.available">Available</th>
+              <th data-i18n="label.eligible">Eligible</th>
+              <th data-i18n="label.location">Location</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="section.myMatches">My matches</h2>
+      <div class="table-wrap">
+        <table id="matchTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th data-i18n="label.request">Request</th>
+              <th data-i18n="label.status">Status</th>
+              <th data-i18n="label.distance">Distance (km)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
   </main>
   <script src="app.js"></script>

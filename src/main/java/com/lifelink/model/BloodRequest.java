@@ -64,13 +64,20 @@ public class BloodRequest {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
+    @Builder.Default
     private Status status = Status.OPEN;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "fulfilled_at")
+    private Instant fulfilledAt;
+
     @PrePersist
     void onCreate() {
         this.createdAt = Instant.now();
+        if (this.status == null) {
+            this.status = Status.OPEN;
+        }
     }
 }

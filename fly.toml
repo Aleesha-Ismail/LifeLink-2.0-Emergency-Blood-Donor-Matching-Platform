@@ -2,7 +2,8 @@
 # Deploy with: fly launch (uses existing Dockerfile) or `fly deploy`.
 # Provision Postgres separately: `fly postgres create` then attach, which sets
 # DATABASE_URL. Map it to the DB_* variables the app expects via [env] below or
-# secrets (fly secrets set DB_URL=... DB_USERNAME=... DB_PASSWORD=... JWT_SECRET=...).
+# secrets (fly secrets set DB_URL=... DB_USERNAME=... DB_PASSWORD=... JWT_SECRET=...
+# CORS_ALLOWED_ORIGINS=...).
 
 app = "lifelink"
 primary_region = "iad"
@@ -13,7 +14,8 @@ primary_region = "iad"
 [env]
   SPRING_PROFILES_ACTIVE = "prod"
   PORT = "8080"
-  JWT_EXPIRATION_MS = "86400000"
+  JWT_ACCESS_EXPIRATION_MS = "900000"
+  JWT_REFRESH_EXPIRATION_DAYS = "7"
 
 [http_service]
   internal_port = 8080
@@ -26,6 +28,13 @@ primary_region = "iad"
     type = "requests"
     hard_limit = 100
     soft_limit = 50
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    method = "GET"
+    path = "/actuator/health/liveness"
+    timeout = "5s"
 
 [[vm]]
   size = "shared-cpu-1x"

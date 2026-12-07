@@ -4,33 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LifeLink 2.0</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="nav"></div>
+  <div id="toasts"></div>
   <main>
     <section class="card hero">
-      <h1>LifeLink 2.0</h1>
-      <p>Emergency Blood Donor Matching Platform</p>
-      <p>
+      <h1 data-i18n="app.title">LifeLink 2.0</h1>
+      <p data-i18n="app.tagline">Emergency Blood Donor Matching Platform</p>
+      <p data-i18n="app.heroText">
         LifeLink connects hospitals with compatible, nearby blood donors in real time.
         Register as a donor, create emergency requests, and let the matching engine
         rank donors by blood-type compatibility and distance.
       </p>
       <div class="btn-row">
-        <a class="btn" href="login.html">Login / Register</a>
-        <a class="btn secondary" href="donor.html">Browse Donors</a>
-        <a class="btn secondary" href="request.html">Blood Requests</a>
+        <a class="btn" href="login.html" data-i18n="app.getStarted">Login / Register</a>
+        <a class="btn secondary" href="donor.html" data-i18n="app.browseDonors">Browse Donors</a>
+        <a class="btn secondary" href="request.html" data-i18n="app.viewRequests">Blood Requests</a>
       </div>
     </section>
 
     <section class="card">
-      <h2>How it works</h2>
+      <h2 data-i18n="app.howItWorks">How it works</h2>
       <ol>
-        <li>Donors register and publish their blood type and location.</li>
-        <li>Hospitals post an emergency blood request with a blood type and urgency.</li>
-        <li>The matching engine ranks compatible donors by distance (Haversine).</li>
-        <li>Hospitals propose a match; every action is written to an audit log.</li>
+        <li data-i18n="app.step1">Donors register and publish their blood type and location.</li>
+        <li data-i18n="app.step2">Hospitals post an emergency blood request with a blood type and urgency.</li>
+        <li data-i18n="app.step3">The matching engine ranks compatible donors by distance (Haversine).</li>
+        <li data-i18n="app.step4">Hospitals propose a match; every action is written to an audit log.</li>
       </ol>
     </section>
   </main>
