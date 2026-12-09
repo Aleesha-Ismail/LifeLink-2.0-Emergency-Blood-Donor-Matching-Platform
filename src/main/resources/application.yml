@@ -70,8 +70,9 @@ info:
 
 lifelink:
   jwt:
-    # Base64-encoded HS256 key (>= 256 bits). ALWAYS override in production.
-    secret: ${JWT_SECRET:TGlmZUxpbmstMi4wLUVtZXJnZW5jeS1CbG9vZC1Eb25vci1NYXRjaGluZy1QbGF0Zm9ybS1KV1QtU2lnbmluZy1LZXktMjU2Yml0LXNlY3JldC1tYXRlcmlhbA==}
+    # Base64-encoded HS256 key (>= 256 bits). Required in every environment;
+    # local development can rely on the dev profile fallback in application-dev.yml.
+    secret: ${JWT_SECRET:}
     access-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
     refresh-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:7}
   cors:

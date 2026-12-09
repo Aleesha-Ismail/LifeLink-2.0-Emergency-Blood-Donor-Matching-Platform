@@ -1,5 +1,10 @@
 # LifeLink 2.0 — Emergency Blood Donor Matching Platform
 
+[![CI](https://github.com/Aleesha-Ismail/LifeLink-2.0-Emergency-Blood-Donor-Matching-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Aleesha-Ismail/LifeLink-2.0-Emergency-Blood-Donor-Matching-Platform/actions/workflows/ci.yml)
+[![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 LifeLink connects hospitals with compatible, nearby blood donors in real time.
 Hospitals publish emergency blood requests; the matching engine ranks available
 donors by blood-type compatibility and distance; donors accept matches; every
@@ -145,13 +150,28 @@ OpenAPI docs: http://localhost:8080/v3/api-docs · Swagger UI: http://localhost:
 ## Tests
 
 ```bash
-mvn test        # unit + controller tests (no Docker needed)
-mvn verify      # also runs Testcontainers integration tests when Docker is available
+mvn test                  # unit + controller tests (no Docker needed)
+mvn verify -Pintegration  # adds Testcontainers integration tests (Docker required)
 ```
+
+The `integration` profile binds the Maven Failsafe plugin to `integration-test` /
+`verify`, so `LifeLinkApiIT` is only executed when you ask for it. The test is
+tagged `@Tag("integration")` and is skipped automatically when Docker is not
+available.
 
 ## CI
 
-`.github/workflows/ci.yml` builds on Java 21 with a PostgreSQL 17 service and runs the full verify on every push/PR.
+`.github/workflows/ci.yml` builds on Java 21 with a PostgreSQL 17 service and
+runs `mvn -B verify -Pintegration` on every push/PR, uploading both Surefire and
+Failsafe reports.
+
+## Security
+
+See [`SECURITY.md`](SECURITY.md) for the disclosure process and deployment
+checklist. The base configuration has **no default JWT secret**; set
+`JWT_SECRET` in every environment. The `dev` profile provides a local-only
+fallback so `mvn spring-boot:run -Dspring-boot.run.profiles=dev` works out of
+the box.
 
 ## Deployment
 
@@ -163,4 +183,4 @@ Production requires at least `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET
 
 ## License
 
-Apache 2.0
+Apache License 2.0 — see [`LICENSE`](LICENSE).

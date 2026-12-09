@@ -6,6 +6,10 @@ spring:
     locations: classpath:db/migration
 
 lifelink:
+  jwt:
+    # Dev-only fallback so `SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run` works
+    # without extra setup. Never use this value outside local development.
+    secret: ${JWT_SECRET:TGlmZUxpbmstMi4wLUVtZXJnZW5jeS1CbG9vZC1Eb25vci1NYXRjaGluZy1QbGF0Zm9ybS1KV1QtU2lnbmluZy1LZXktMjU2Yml0LXNlY3JldC1tYXRlcmlhbA==}
   notifications:
     expose-dev-tokens: true
     mail-enabled: false
